@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — Vivium Clinics</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <header class="admin-top">
+      <a href="/" class="admin-back" aria-label="Back to homepage">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M15 6 9 12l6 6"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Back
+      </a>
+      <div class="admin-brand-block">
+        <h1 class="landing-brand admin-brand">Vivium Clinics</h1>
+        <p class="landing-tagline">Admin dashboard</p>
+      </div>
+    </header>
+
+    <div id="loginView" class="admin-login">
+      <h2 class="admin-section-title">Sign in</h2>
+      <p class="admin-section-copy">Uses Basic Authentication against the admin API.</p>
+      <form id="loginForm">
+        <div class="mb-3">
+          <label for="username" class="form-label">Username</label>
+          <input type="text" id="username" class="form-control" required autocomplete="username" />
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" id="password" class="form-control" required autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="alert alert-danger d-none py-2" role="alert"></div>
+        <button type="submit" class="btn btn-primary w-100">Sign in</button>
+      </form>
+    </div>
+
+    <div id="adminView" class="admin-page d-none">
+      <div class="admin-toolbar">
+        <p class="admin-section-copy mb-0">Appointments, chat history, and errors</p>
+        <div class="admin-toolbar-actions">
+          <button type="button" id="refreshBtn" class="btn btn-outline-primary btn-sm">Refresh</button>
+          <button type="button" id="logoutBtn" class="btn btn-outline-danger btn-sm">Log out</button>
+        </div>
+      </div>
+
+      <div id="adminAlert" class="alert alert-danger d-none" role="alert"></div>
+
+      <h2 class="admin-section-title">Appointments</h2>
+      <div class="admin-table-wrap">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Appointment date</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentsBody"></tbody>
+        </table>
+      </div>
+
+      <h2 class="admin-section-title">Chat history</h2>
+      <div class="admin-table-wrap">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Conversation</th>
+              <th>Messages</th>
+              <th>Ended</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="chatHistoryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="admin-section-row">
+        <h2 class="admin-section-title mb-0">Errors</h2>
+        <button type="button" id="resetErrorsBtn" class="btn btn-outline-danger btn-sm">
+          Reset all errors
+        </button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Created</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="errorsBody"></tbody>
+        </table>
+      </div>
+      <div id="errorsPagination" class="admin-pagination d-none">
+        <div class="small text-muted" id="errorsPageInfo"></div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Errors pagination">
+          <button type="button" class="btn btn-outline-secondary" id="errorsPrevBtn">Previous</button>
+          <button type="button" class="btn btn-outline-secondary" id="errorsNextBtn">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- View appointment modal -->
+  <div class="modal fade" id="viewAppointmentModal" tabindex="-1" aria-labelledby="viewAppointmentLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="viewAppointmentLabel">Appointment details</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <dl class="row mb-0" id="viewAppointmentBody"></dl>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="viewToEditBtn">Edit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit appointment modal -->
+  <div class="modal fade" id="editAppointmentModal" tabindex="-1" aria-labelledby="editAppointmentLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <form id="editAppointmentForm">
+          <div class="modal-header">
+            <h2 class="modal-title h5" id="editAppointmentLabel">Edit appointment</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="editAppointmentId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="editName">Name</label>
+                <input type="text" class="form-control" id="editName" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editPhone">Phone</label>
+                <input type="tel" class="form-control" id="editPhone" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editEmail">Email</label>
+                <input type="email" class="form-control" id="editEmail" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editAppointmentDate">Appointment date</label>
+                <input type="date" class="form-control" id="editAppointmentDate" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editLanguage">Language</label>
+                <select class="form-select" id="editLanguage">
+                  <option value="english">english</option>
+                  <option value="arabic">arabic</option>
+                  <option value="arabizi">arabizi</option>
+                  <option value="mixed">mixed</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editStatus">Status</label>
+                <select class="form-select" id="editStatus">
+                  <option value="new">new</option>
+                  <option value="contacted">contacted</option>
+                  <option value="completed">completed</option>
+                  <option value="cancelled">cancelled</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editCrmStatus">CRM status</label>
+                <input type="text" class="form-control" id="editCrmStatus" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="editCrmLeadId">CRM lead ID</label>
+                <input type="text" class="form-control" id="editCrmLeadId" />
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="editConversationId">Conversation ID</label>
+                <input type="text" class="form-control" id="editConversationId" readonly />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Created</label>
+                <input type="text" class="form-control" id="editCreatedAt" readonly />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Updated</label>
+                <input type="text" class="form-control" id="editUpdatedAt" readonly />
+              </div>
+            </div>
+            <div id="editAppointmentError" class="alert alert-danger mt-3 d-none py-2" role="alert"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveAppointmentBtn">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- View chat history modal -->
+  <div class="modal fade" id="viewChatModal" tabindex="-1" aria-labelledby="viewChatLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title h5 mb-0" id="viewChatLabel">Chat history</h2>
+            <p class="small text-muted mb-0" id="viewChatMeta"></p>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <dl class="row small mb-3" id="viewChatDetails"></dl>
+          <div id="viewChatMessages" class="admin-chat-thread"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- View error modal -->
+  <div class="modal fade" id="viewErrorModal" tabindex="-1" aria-labelledby="viewErrorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="viewErrorLabel">Error details</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <dl class="row mb-0" id="viewErrorBody"></dl>
+          <div id="viewErrorDetailsBlock" class="mt-3 d-none">
+            <h3 class="h6">Details</h3>
+            <pre class="admin-error-details mb-0" id="viewErrorDetails"></pre>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
